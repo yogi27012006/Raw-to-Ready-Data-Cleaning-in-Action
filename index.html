@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Data Cleaner</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      background: #c99ce7;
+      color: #0e0d0d;
+      min-height: 100vh;
+      padding: 2rem 1rem;
+    }
+
+    .container {
+      max-width: 1100px;
+      margin: 0 auto;
+    }
+
+    header {
+      margin-bottom: 2rem;
+    }
+
+    header h1 {
+      font-size: 24px;
+      font-weight: 600;
+      color: #0C3A2D;
+    }
+
+    header p {
+      font-size: 14px;
+      color: #666;
+      margin-top: 4px;
+    }
+
+    .upload-zone {
+      border: 2px  ;
+      border-radius: 14px;
+      padding: 2.5rem;
+      text-align: center;
+      cursor: pointer;
+      background: #e5ceeb;
+      transition: border-color 0.2s, background 0.2s;
+      margin-bottom: 2rem;
+    }
+
+    .upload-zone:hover {
+      border-color: #1D9E75;
+      background: #f0faf6;
+    }
+
+    .upload-zone svg {
+      width: 40px;
+      height: 40px;
+      color: #1D9E75;
+      margin-bottom: 0.75rem;
+    }
+
+    .upload-zone p {
+      font-size: 15px;
+      color: #555;
+    }
+
+    .upload-zone strong {
+      color: #0C3A2D;
+    }
+
+    .upload-zone .hint {
+      font-size: 12px;
+      color: #999;
+      margin-top: 6px;
+    }
+
+    #file-input { display: none; }
+
+    .stats-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      margin-bottom: 1.5rem;
+    }
+
+    .stat-card {
+      background: #fff;
+      border-radius: 10px;
+      padding: 1rem 1.25rem;
+      border: 1px solid #e4e4e4;
+    }
+
+    .stat-card .num {
+      font-size: 26px;
+      font-weight: 600;
+      color: #1a1a1a;
+    }
+
+    .stat-card .lbl {
+      font-size: 12px;
+      color: #888;
+      margin-top: 3px;
+    }
+
+    .stat-card.good .num { color: #0F6E56; }
+    .stat-card.warn .num { color: #9a6200; }
+
+    .tables-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin-bottom: 1.5rem;
+    }
+
+    .table-card {
+      background: #fff;
+      border: 1px solid #e4e4e4;
+      border-radius: 12px;
+      overflow: hidden;
+    }
+
+    .table-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0.85rem 1.1rem;
+      border-bottom: 1px solid #f0f0f0;
+      background: #5874d1;
+    }
+
+    .table-head span {
+      font-size: 13px;
+      font-weight: 600;
+      color: #333;
+    }
+
+    .badge {
+      font-size: 11px;
+      padding: 3px 10px;
+      border-radius: 20px;
+      font-weight: 500;
+    }
+
+    .badge-red { background: #fff0f0; color: #b91c1c; border: 1px solid #fca5a5; }
+    .badge-green { background: #f0faf6; color: #0F6E56; border: 1px solid #6ee7b7; }
+
+    .tbl-wrap {
+      overflow-x: auto;
+      max-height: 260px;
+      overflow-y: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+      table-layout: fixed;
+    }
+
+    th {
+      background: #f7f7f7;
+      color: #666;
+      font-weight: 600;
+      padding: 7px 10px;
+      text-align: left;
+      border-bottom: 1px solid #ececec;
+      position: sticky;
+      top: 0;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    td {
+      padding: 6px 10px;
+      border-bottom: 1px solid #f5f5f5;
+      color: #333;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: #fafafa; }
+
+    .null-cell {
+      color: #dc2626;
+      font-style: italic;
+      font-size: 11px;
+    }
+
+    .dl-btn {
+      width: 100%;
+      padding: 0.85rem;
+      border-radius: 10px;
+      border: none;
+      background: #0C3A2D;
+      color: #5DCAA5;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: background 0.15s;
+    }
+
+    .dl-btn:hover { background: #085041; }
+
+    .dl-btn svg {
+      width: 18px;
+      height: 18px;
+    }
+
+    .hidden { display: none; }
+
+    #results { display: none; }
+
+    @media (max-width: 700px) {
+      .stats-row { grid-template-columns: repeat(2, 1fr); }
+      .tables-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+
+    <header>
+      <h1 style="text-align: center;">Data Cleaner</h1>
+      <p style="text-align: center;">Upload a messy CSV — get a cleaned version instantly</p>
+    </header>
+
+    <div class="upload-zone" id="drop-zone" onclick="document.getElementById('file-input').click()">
+      <svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.8">
+        <rect x="4" y="8" width="32" height="26" rx="4"/>
+        <path d="M20 15v10M15 20l5-5 5 5"/>
+        <path d="M4 16h32" opacity="0.25"/>
+      </svg>
+      <p ><strong>Click to upload</strong> or drag and drop your CSV</p>
+      <p class="hint">messy_data.csv or any CSV file</p>
+      <input type="file" id="file-input" accept=".csv">
+    </div>
+
+    <div id="results">
+
+      <div class="stats-row">
+        <div class="stat-card warn">
+          <div class="num" id="s-rows-before">—</div>
+          <div class="lbl">rows before</div>
+        </div>
+        <div class="stat-card good">
+          <div class="num" id="s-rows-after">—</div>
+          <div class="lbl">rows after</div>
+        </div>
+        <div class="stat-card warn">
+          <div class="num" id="s-dupes">—</div>
+          <div class="lbl">duplicates removed</div>
+        </div>
+        <div class="stat-card good">
+          <div class="num" id="s-nulls">—</div>
+          <div class="lbl">nulls fixed</div>
+        </div>
+      </div>
+
+      <div class="tables-grid">
+        <div class="table-card">
+          <div class="table-head">
+            <span>Messy data</span>
+            <span class="badge badge-red" id="b-before">—</span>
+          </div>
+          <div class="tbl-wrap">
+            <table id="tbl-before"><thead></thead><tbody></tbody></table>
+          </div>
+        </div>
+        <div class="table-card">
+          <div class="table-head">
+            <span>Clean data</span>
+            <span class="badge badge-green" id="b-after">—</span>
+          </div>
+          <div class="tbl-wrap">
+            <table id="tbl-after"><thead></thead><tbody></tbody></table>
+          </div>
+        </div>
+      </div>
+
+      <button class="dl-btn" id="dl-btn">
+        <svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8">
+          <path d="M9 3v9M5 8l4 4 4-4"/>
+          <path d="M3 14h12"/>
+        </svg>
+        Download clean_data.csv
+      </button>
+
+    </div>
+  </div>
+
+  <script>
+    let cleanedRows = [];
+    let cleanedHeaders = [];
+
+    function parseCSV(text) {
+      const lines = text.trim().split('\n');
+      const headers = lines[0].split(',').map(h => h.trim());
+      const rows = lines.slice(1).map(line => {
+        const vals = line.split(',');
+        const obj = {};
+        headers.forEach((h, i) => {
+          obj[h] = (vals[i] || '').trim();
+        });
+        return obj;
+      });
+      return { headers, rows };
+    }
+
+    function cleanData(headers, rows) {
+      let nullsFixed = 0;
+
+      const newHeaders = headers.map(h =>
+        h.toLowerCase().trim().replace(/\s+/g, '_')
+      );
+
+      const salaryMap = {
+        'sixty thousand': '60000',
+        'fifty thousand': '50000',
+        'forty thousand': '40000',
+        'seventy thousand': '70000',
+        'eighty thousand': '80000',
+        'ninety thousand': '90000'
+      };
+
+      const seen = new Set();
+      let dupes = 0;
+      const deduped = rows.filter(row => {
+        const key = JSON.stringify(row);
+        if (seen.has(key)) { dupes++; return false; }
+        seen.add(key);
+        return true;
+      });
+
+      const cleaned = deduped.map(row => {
+        const newRow = {};
+        headers.forEach((h, i) => {
+          let val = (row[h] || '').trim();
+          const nh = newHeaders[i];
+
+          if (nh === 'name' && val) {
+            val = val.split(' ').map(w =>
+              w.charAt(0).toUpperCase() + w.slice(1).toLowerCase()
+            ).join(' ');
+          }
+
+          if (nh === 'department' && val) {
+            val = val.charAt(0).toUpperCase() + val.slice(1).toLowerCase();
+          }
+
+          if (nh === 'salary') {
+            const mapped = salaryMap[val.toLowerCase()];
+            if (mapped) { val = mapped; nullsFixed++; }
+            if (!val) { val = '58000'; nullsFixed++; }
+          }
+
+          if (nh === 'age' && !val) {
+            val = '32';
+            nullsFixed++;
+          }
+
+          if (nh === 'department' && !val) {
+            val = 'Unknown';
+            nullsFixed++;
+          }
+
+          if (nh === 'join_date' && val) {
+            const fixed = val.replace(/(\d{2})\/(\d{2})\/(\d{4})/, '$3-$2-$1');
+            const d = new Date(fixed);
+            if (!isNaN(d)) val = d.toISOString().split('T')[0];
+          }
+
+          newRow[nh] = val;
+        });
+        return newRow;
+      }).filter(r => r[newHeaders[0]]);
+
+      return { cleaned, newHeaders, dupes, nullsFixed };
+    }
+
+    function renderTable(tableId, headers, rows, isMessy) {
+      const tbl = document.getElementById(tableId);
+      const thead = tbl.querySelector('thead');
+      const tbody = tbl.querySelector('tbody');
+
+      thead.innerHTML = '<tr>' + headers.map(h =>
+        `<th title="${h}">${h}</th>`
+      ).join('') + '</tr>';
+
+      tbody.innerHTML = rows.map(row =>
+        '<tr>' + headers.map(h => {
+          const v = row[h] || '';
+          const isEmpty = !v;
+          return `<td class="${isEmpty && isMessy ? 'null-cell' : ''}" title="${v}">
+            ${isEmpty ? (isMessy ? 'null' : '') : v}
+          </td>`;
+        }).join('') + '</tr>'
+      ).join('');
+    }
+
+    function toCSV(headers, rows) {
+      const lines = [headers.join(',')];
+      rows.forEach(row => {
+        lines.push(headers.map(h => row[h] || '').join(','));
+      });
+      return lines.join('\n');
+    }
+
+    document.getElementById('file-input').addEventListener('change', function (e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function (ev) {
+        const { headers, rows } = parseCSV(ev.target.result);
+        const { cleaned, newHeaders, dupes, nullsFixed } = cleanData(headers, rows);
+
+        cleanedRows = cleaned;
+        cleanedHeaders = newHeaders;
+
+        document.getElementById('s-rows-before').textContent = rows.length;
+        document.getElementById('s-rows-after').textContent = cleaned.length;
+        document.getElementById('s-dupes').textContent = dupes;
+        document.getElementById('s-nulls').textContent = nullsFixed;
+        document.getElementById('b-before').textContent = rows.length + ' rows';
+        document.getElementById('b-after').textContent = cleaned.length + ' rows';
+
+        renderTable('tbl-before', headers, rows, true);
+        renderTable('tbl-after', newHeaders, cleaned, false);
+
+        document.getElementById('results').style.display = 'block';
+      };
+      reader.readAsText(file);
+    });
+
+    document.getElementById('dl-btn').addEventListener('click', function () {
+      if (!cleanedRows.length) return;
+      const csv = toCSV(cleanedHeaders, cleanedRows);
+      const blob = new Blob([csv], { type: 'text/csv' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'clean_data.csv';
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    const dz = document.getElementById('drop-zone');
+    dz.addEventListener('dragover', e => {
+      e.preventDefault();
+      dz.style.borderColor = '#1D9E75';
+      dz.style.background = '#f0faf6';
+    });
+    dz.addEventListener('dragleave', () => {
+      dz.style.borderColor = '';
+      dz.style.background = '';
+    });
+    dz.addEventListener('drop', e => {
+      e.preventDefault();
+      dz.style.borderColor = '';
+      dz.style.background = '';
+      const file = e.dataTransfer.files[0];
+      if (file) {
+        const dt = new DataTransfer();
+        dt.items.add(file);
+        document.getElementById('file-input').files = dt.files;
+        document.getElementById('file-input').dispatchEvent(new Event('change'));
+      }
+    });
+  </script>
+</body>
+</html>
